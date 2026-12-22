@@ -40,10 +40,6 @@ shape = [
 name = "leg_fl"
 part = "leg_fl"
 origin = [0.98, 0.42, 0.42]
-drawn = "joint"
-inertia = "shapes"
-sleeps = false
-solver = { velocity_steps = 40, position_steps = 8 }
 mass = 90
 bears = true
 shape = [
@@ -55,10 +51,6 @@ shape = [
 name = "leg_fr"
 part = "leg_fr"
 origin = [-0.98, 0.42, 0.42]
-drawn = "joint"
-inertia = "shapes"
-sleeps = false
-solver = { velocity_steps = 40, position_steps = 8 }
 mass = 90
 bears = true
 shape = [
@@ -70,10 +62,6 @@ shape = [
 name = "leg_rl"
 part = "leg_rl"
 origin = [0.98, 0.42, -3.72]
-drawn = "joint"
-inertia = "shapes"
-sleeps = false
-solver = { velocity_steps = 40, position_steps = 8 }
 mass = 90
 bears = true
 shape = [
@@ -85,10 +73,6 @@ shape = [
 name = "leg_rr"
 part = "leg_rr"
 origin = [-0.98, 0.42, -3.72]
-drawn = "joint"
-inertia = "shapes"
-sleeps = false
-solver = { velocity_steps = 40, position_steps = 8 }
 mass = 90
 bears = true
 shape = [

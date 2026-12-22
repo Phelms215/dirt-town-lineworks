@@ -133,7 +133,9 @@ def box(h, at, extra=''): return '{ box = [%s], at = [%s]%s }' % (', '.join('%.4
 def vec(v): return '[' + ', '.join('%.5g' % x for x in v) + ']'
 def body(name, mass, shapes, origin=None, extra=''):
     o = '[[body]]\nname = "%s"\npart = "%s"\n' % (name, 'body' if name == 'chassis' else name)
-    if origin: o += 'origin = %s\ndrawn = "joint"\ninertia = "shapes"\nsleeps = false\nsolver = { velocity_steps = 40, position_steps = 8 }\n' % vec(origin)
+    if origin: o += 'origin = %s\n' % vec(origin)
+    if origin and 'bears' not in extra:   # the game fixes a bearing body's sleep, damping, friction and solver steps itself
+        o += 'drawn = "joint"\ninertia = "shapes"\nsleeps = false\nsolver = { velocity_steps = 40, position_steps = 8 }\n'
     return o + 'mass = %g\n%sshape = [\n  %s,\n]\n\n' % (mass, extra, ',\n  '.join(shapes))
 def joint(name, kind, parent, child, at, axis, lo, hi):
     d = '_deg' if kind == 'hinge' else ''

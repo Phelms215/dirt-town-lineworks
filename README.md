@@ -2,7 +2,7 @@
 
 A line work mod for [Dirt Town](https://store.steampowered.com/app/5275590/). Early days: so far it adds a bucket truck.
 
-**Status:** the control script passes its simulated tests, but the truck is still being tested in the game.
+**Status:** early. The truck loads and works in the game, with plenty still to improve.
 
 ## Bucket truck
 

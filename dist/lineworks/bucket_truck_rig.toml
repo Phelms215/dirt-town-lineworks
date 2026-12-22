@@ -1,0 +1,21 @@
+[[road_wheel]]
+part = "wheel_fr"
+wheel = 0
+
+[[road_wheel]]
+part = "wheel_fl"
+wheel = 1
+
+[[road_wheel]]
+part = "wheel_rr"
+wheel = 2
+
+[[road_wheel]]
+part = "wheel_rl"
+wheel = 3
+
+[[pinned_ram]]
+barrel = "lift_barrel"
+rod = "lift_rod"
+frame = 1
+up = "x"

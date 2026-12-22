@@ -16,8 +16,26 @@ things from a script. The mods we looked at that do this check for the loader fi
 - House connection pieces for each trade: power drop and meter, water, gas, sewer or septic, data
 - Building assets that map makers can place in their own maps
 
+## Build order
+1. **Vehicles**
+   - Bucket truck: done
+   - Bucket truck with a jib crane: the same truck with a small crane arm at the bucket, to lift a transformer up to the pole. The
+     hook hangs on a line that reels in and out, and loads go on it with the game's own chains (no loader)
+   - Digger truck: no bucket. A big crane boom with an auger hung along it, four outriggers and two rear axles. It lifts a pole and
+     holds it upright while it is set. Digging a real hole looks to need the loader, and will be optional
+   - Cherry picker for the really tall structures
+   - Wire trailer, without its reel for now
+2. **Structures**
+   - Ordinary wooden utility pole
+   - Single-shaft modified delta: a tapered steel pole, one arm high on one side and a pair lower down
+   - Lattice self-supported horizontal: a wide steel tower with an open window and three insulators under its beam
+3. **Transformers and substation equipment**
+4. **Wire**: the reel, and how stringing it is going to work
+
+Where working alone, there is always a shortcut past the realistic way. Some models may be replaced by custom made ones later.
+
 ## 1. Set a pole
-- Pole truck: tows or carries utility poles, with a crane and an auger to dig the hole
+- Poles carried or towed to the site for the digger truck
 - Utility poles, crossarms and insulators
 - Digging the hole itself (loader)
 

@@ -8,9 +8,9 @@ def load(p):
     S = [struct.unpack_from('<5I', b, o + 20 * i) for i in range(ns)]; o += 20 * ns
     V = np.frombuffer(b, np.dtype([('p', '<3f4'), ('n', '<3f4'), ('c', 'u1', 4)]), nv, o); I = np.frombuffer(b, '<u4', ni, o + 28 * nv); assert o + 28 * nv + 4 * ni == len(b)
     return P, S, V, I
-def pose(P, S, V, I, a=0, b=0, out=0, slew=0, leg=0):
+def pose(P, S, V, I, a=0, b=0, out=0, slew=0, leg=0, turn={}):
     W = {}; T = []; C = []
-    J = {'turret': rot((0, 1, 0), slew), 'lower': rot((1, 0, 0), a), 'upper': rot((-1, 0, 0), b), 'basket': rot((1, 0, 0), b - a)}
+    J = {'turret': rot((0, 1, 0), slew), 'lower': rot((1, 0, 0), a), 'upper': rot((-1, 0, 0), b), 'basket': rot((1, 0, 0), b - a), **turn}
     for i, (n, par, x, y, z, *q) in enumerate(P):
         R0, t0 = W[par] if par >= 0 else (np.eye(3), np.zeros(3)); off = np.array([x, y, z])
         if n == 'tip': off[2] += out
@@ -25,7 +25,7 @@ def pose(P, S, V, I, a=0, b=0, out=0, slew=0, leg=0):
     return np.concatenate(T), np.concatenate(C), W, names, np.linalg.norm(A - B)
 def draw(T, C, eye, at, w=760, h=560, f=2.1):
     eye, at = np.array(eye, float), np.array(at, float); z = at - eye; z /= np.linalg.norm(z); x = np.cross(z, (0, 1, 0)); x /= np.linalg.norm(x); y = np.cross(x, z)
-    N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; keep = np.einsum('ij,ij->i', N, T[:, 0] - eye) < 0
+    N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; keep = ((T - eye) @ z > .02).all(1) & (np.einsum('ij,ij->i', N, T[:, 0] - eye) < 0)
     T, C, N = T[keep], C[keep], N[keep]; L = np.array([.45, .8, .4]); L /= np.linalg.norm(L); col = C * (.45 + .55 * np.clip(N @ L, 0, 1))[:, None]
     Q = T - eye; cx, cy, cz = Q @ x, Q @ y, Q @ z; X = w / 2 + cx / cz * f * h / 2; Y = h / 2 - cy / cz * f * h / 2; img = np.full((h, w, 3), (176, 198, 214), float); zb = np.zeros((h, w))
     for i in range(len(T)):

@@ -3,6 +3,7 @@ name = "Bucket Truck"
 
 [scripts]
 step = "bucket_truck.luau"
+render = "bucket_truck_render.luau"
 
 [model]
 file = "bucket_truck.mesh"
@@ -10,6 +11,7 @@ rig = "bucket_truck_rig.toml"
 frames = [{ body = "chassis" }, { body = "turret" }]
 color = [0.91, 0.92, 0.91]
 trim = [0.2, 0.22, 0.24]
+lit = ["glow_", "mark_"]
 
 [[body]]
 name = "chassis"
@@ -88,6 +90,7 @@ drawn = "joint"
 inertia = "shapes"
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
+damping = { linear = 0.0, angular = 0.85 }
 mass = 1100
 shape = [
   { box = [0.48, 0.05, 0.48], at = [0, 1.86, -0.7] },
@@ -102,6 +105,7 @@ drawn = "joint"
 inertia = "shapes"
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
+damping = { linear = 0.0, angular = 0.85 }
 mass = 650
 shape = [
   { box = [0.18, 0.21, 2.35], at = [0, 3.15, -3.05] },
@@ -115,6 +119,7 @@ drawn = "joint"
 inertia = "shapes"
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
+damping = { linear = 0.0, angular = 0.85 }
 mass = 320
 shape = [
   { box = [0.14, 0.165, 2.35], at = [0.5, 3.15, -3.1] },
@@ -128,6 +133,7 @@ drawn = "joint"
 inertia = "shapes"
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
+damping = { linear = 0.0, angular = 0.85 }
 mass = 130
 shape = [
   { box = [0.095, 0.12, 1.75], at = [0.5, 3.15, -2.4] },
@@ -142,6 +148,7 @@ drawn = "joint"
 inertia = "shapes"
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
+damping = { linear = 0.0, angular = 0.85 }
 mass = 260
 shape = [
   { box = [0.37, 0.025, 0.6], at = [1.24, 2.145, -0.6] },
@@ -153,6 +160,7 @@ shape = [
 
 [[body]]
 name = "pod_x"
+part = "pod_x"
 origin = [0.62, 1.93, 2.12]
 mass = 5
 inertia = [0.6, 0.6, 0.6]
@@ -162,6 +170,7 @@ shape = [{ box = [0.04, 0.04, 0.04], at = [0.62, 1.93, 2.12], ground = false }]
 
 [[body]]
 name = "pod_y"
+part = "pod_y"
 origin = [0.62, 1.93, 2.12]
 mass = 5
 inertia = [0.6, 0.6, 0.6]
@@ -171,6 +180,7 @@ shape = [{ box = [0.04, 0.04, 0.04], at = [0.62, 1.93, 2.12], ground = false }]
 
 [[body]]
 name = "pod_z"
+part = "pod_z"
 origin = [0.62, 1.93, 2.12]
 mass = 5
 inertia = [0.6, 0.6, 0.6]
@@ -180,6 +190,7 @@ shape = [{ box = [0.04, 0.04, 0.04], at = [0.62, 1.93, 2.12], ground = false }]
 
 [[body]]
 name = "pod_w"
+part = "pod_w"
 origin = [0.62, 1.93, 2.12]
 mass = 5
 inertia = [0.6, 0.6, 0.6]
@@ -286,6 +297,42 @@ at = [0.84, 3.15, -0.6]
 axis = [1, 0, 0]
 min_deg = -110
 max_deg = 175
+
+[[body]]
+name = "hand_r"
+part = "hand_r"
+origin = [0, 1.2, 0.5]
+mass = 5
+inertia = [0.12, 0.12, 0.12]
+shape = [{ box = [0.04, 0.04, 0.04], at = [0, 1.2, 0.5], ground = false }]
+
+[[body]]
+name = "hand_l"
+part = "hand_l"
+origin = [0, 1.2, 0.5]
+mass = 5
+inertia = [0.12, 0.12, 0.12]
+shape = [{ box = [0.04, 0.04, 0.04], at = [0, 1.2, 0.5], ground = false }]
+
+[[joint]]
+name = "hand_r"
+kind = "hinge"
+parent = "chassis"
+child = "hand_r"
+at = [0, 1.2, 0.5]
+axis = [0, 1, 0]
+min_deg = -5
+max_deg = 150
+
+[[joint]]
+name = "hand_l"
+kind = "hinge"
+parent = "chassis"
+child = "hand_l"
+at = [0, 1.2, 0.5]
+axis = [0, 1, 0]
+min_deg = -5
+max_deg = 150
 
 [[joint]]
 name = "pod_x"
@@ -437,6 +484,22 @@ rate = 10
 relief = 15000
 
 [[ram]]
+name = "hand_r_ram"
+joint = "hand_r"
+pump = "pump"
+rate_deg = 180
+relief = 40
+inertia = 0.12
+
+[[ram]]
+name = "hand_l_ram"
+joint = "hand_l"
+pump = "pump"
+rate_deg = 180
+relief = 40
+inertia = 0.12
+
+[[ram]]
 name = "pod_turn_ram"
 joint = "pod_turn"
 pump = "pump"
@@ -488,9 +551,9 @@ rated_rpm = 2600
 name = "drive"
 engine = "engine"
 axles = ["front", "rear"]
-throttle = "throttle.value"
-park = "handbrake.value"
-steer = "steer.value"
+throttle = "drive_c.right"
+park = "parked.left"
+steer = "turn_c.right"
 engine_torque = 2600
 gear_ratios = [7.5, 5.0, 3.4, 2.4, 1.7, 1.25, 0.95]
 reverse_ratios = [-7.0]
@@ -586,8 +649,85 @@ key = "P"
 [[control]]
 name = "aloft"
 label = "Go to bucket / cab"
-kind = "press"
+kind = "toggle"
 key = "U"
+
+[[control]]
+name = "aloft_too"
+label = "Hands off the wheel up there"
+kind = "toggle"
+key = "U"
+
+[[control]]
+name = "face"
+label = "Turn around in the bucket"
+kind = "axis"
+ends = ["right", "left"]
+key = "RMB + -mouse x"
+
+[[control]]
+name = "grab"
+label = "Take / hang up what glows"
+kind = "press"
+key = "LMB"
+
+[[control]]
+name = "tool"
+label = "Next tool"
+kind = "press"
+key = "T"
+
+[[control]]
+name = "bag"
+label = "Fastener bag"
+kind = "press"
+key = "Y"
+
+[[control]]
+name = "use"
+label = "Use tool"
+kind = "hold"
+key = "G"
+
+[[filter]]
+name = "hands_off"
+throttle = "aloft.value"
+steer = "aloft_too.value"
+
+[[filter]]
+name = "drive_a"
+throttle = "throttle.value"
+steer = "hands_off.left"
+
+[[filter]]
+name = "drive_b"
+throttle = "drive_a.left"
+steer = "hands_off.left"
+
+[[filter]]
+name = "drive_c"
+throttle = "drive_b.left"
+steer = "hands_off.left"
+
+[[filter]]
+name = "turn_a"
+throttle = "steer.value"
+steer = "hands_off.left"
+
+[[filter]]
+name = "turn_b"
+throttle = "turn_a.left"
+steer = "hands_off.left"
+
+[[filter]]
+name = "turn_c"
+throttle = "turn_b.left"
+steer = "hands_off.left"
+
+[[filter]]
+name = "parked"
+throttle = "handbrake.value"
+steer = "hands_off.left"
 
 [[recovery]]
 body = "chassis"
@@ -715,7 +855,7 @@ name = "operator"
 body = "operator"
 part = "cab_seat"
 eye = [0.62, 2.946, 2.12]
-spring = { hz = 1.6, damping = 0.45, travel = 0.02 }
+spring = { hz = 2.0, damping = 0.72, travel = 0.003 }
 fov_deg = 82
 chase_focus = { body = "chassis", at = [0.0, 3.0, -0.6] }
 chase_set = "drive"

@@ -23,6 +23,18 @@ Drive it from the cab, then press U to step into the bucket and work the booms f
 | Stow the booms | P |
 | Go to the bucket / back to the cab | U |
 
+In the bucket, the tools hang on hooks. You start with the boom remote in hand, and the booms only move while you hold it.
+You can turn around and slide to either end. So far the tools have nothing to work on.
+
+| In the bucket | Keys |
+|---|---|
+| Next tool: remote, drill, wire cutters, empty hand | T |
+| Take / hang up the fastener bag | Y |
+| Use the tool in hand | G |
+| Take or hang up the tool that glows | Face it, left click |
+| Slide along the bucket, the way you face / back | W / S |
+| Turn around | A / D, or hold the right mouse button and move the mouse |
+
 ## Install
 
 Copy the `dist/lineworks` folder to `%APPDATA%\Dirt Town\<your id>\mods\lineworks` and start the game.

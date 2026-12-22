@@ -1,130 +1,180 @@
 """Builds the Lineworks bucket truck: python3 src/build.py  ->  dist/lineworks/"""
 import math, os, shutil
+import numpy as np
 from meshkit import Part, write_mesh
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'dist', 'lineworks'); os.makedirs(OUT, exist_ok=True)
 
 WHITE, GREY, DARK, BLACK = (232, 234, 232), (150, 156, 158), (52, 57, 62), (26, 28, 31)
 ORANGE, YELLOW, RED, STEEL = (236, 112, 26), (246, 196, 40), (186, 32, 26), (178, 184, 188)
-GLASSFIB, LAMP, SEAT = (238, 226, 176), (255, 245, 214), (40, 44, 52)
+GLASSFIB, LAMP, SEAT = (238, 226, 176), (255, 245, 214), (62, 68, 78)
+OFFWHITE, WOOD, TREAD, BLUE = (214, 217, 216), (166, 124, 78), (38, 40, 43), (28, 84, 150)
+
+CHROME = (206, 212, 216)
 
 # ---- figures shared by the model, the bodies and the script
-AX_F, AX_R, HUB, TRACK_F, TRACK_R = 2.55, -2.45, 0.50, 2.02, 1.84
-TUR = (0.0, 1.45, -0.65)                 # slew ring
-PIV = (0.0, 2.55, -0.65)                 # lower boom pin
-ELB = (0.0, 2.55, -4.45)                 # elbow pin
-UX = 0.36                                # the upper boom lies beside the lower one
-TIP_Z = -0.30                            # upper boom's end, stowed
-LEV = (0.62, 2.55, -0.30)                # bucket levelling pin
-BX, BFLOOR, BTOP = 0.95, 1.87, 2.95      # bucket's middle, floor and rim
-LEG = {'fl': (1, 0.42), 'fr': (-1, 0.42), 'rl': (1, -3.72), 'rr': (-1, -3.72)}
-LX, LY, SLOPE = 0.98, 0.42, 0.35         # a foot's place stowed, and how far a leg leans out
+AX_F, AX_R, HUB, TRACK_F, TRACK_R = 3.75, -3.05, 0.62, 2.60, 2.36
+TUR = (0.0, 1.80, -0.70)                 # slew ring
+PIV = (0.0, 3.15, -0.70)                 # lower boom pin
+ELB = (0.0, 3.15, -5.40)                 # elbow pin
+UX = 0.50                                # the upper boom lies beside the lower one
+TIP_Z = -0.60                            # upper boom's end, stowed
+LEV = (0.84, 3.15, -0.60)                # bucket levelling pin
+BX, BW, BD = 1.24, 0.37, 0.60            # bucket's middle and half sizes
+BFLOOR, BTOP = 2.17, 3.27
+LEG = {'fl': (1, 0.70), 'fr': (-1, 0.70), 'rl': (1, -4.75), 'rr': (-1, -4.75)}
+LX, LY, SLOPE = 1.28, 0.50, 0.35         # a foot's place stowed, and how far a leg leans out
 LDIR = (SLOPE, -math.sqrt(1 - SLOPE ** 2))
+CAB = (0.62, 1.93, 2.12)                 # the operator's seat, the figure's eye 1.016 over it
+ALOFT = (BX, BFLOOR + 0.52, LEV[2] - .24)  # and where it goes in the bucket
+EYE = 1.016
+STAND = .52                               # the figure stands: its feet are this far under the seat's place, on the bucket's floor
 
 parts = []
 def part(*a, **k): p = Part(*a, **k); parts.append(p); return p
 
 b = part('body')
 for s in (1, -1):
-    b.box((s * .42, .80, -.35), (.06, .13, 3.95), BLACK)                       # frame rails
-    b.box((s * .92, .52, .98), (.24, .22, .42), DARK)                          # tanks
-    b.box((s * .98, .82, 1.42), (.20, .03, .22), DARK)                         # cab step
-    b.box((s * .90, 1.08, 4.00), (.20, .12, .03), LAMP)                        # headlights
-    b.box((s * 1.02, .98, -4.33), (.10, .10, .03), RED)
-    b.box((s * .80, .98, -4.33), (.08, .10, .03), LAMP)
-    # side lockers, split round the rear wheel
-    b.box((s * 1.03, 1.10, -.95), (.20, .40, .62), WHITE); b.box((s * 1.03, 1.10, -3.72), (.20, .40, .50), WHITE)
-    b.box((s * 1.03, 1.32, -2.40), (.20, .18, .82), WHITE)
-    for z, h, y in ((-1.26, .29, 1.10), (-.64, .29, 1.10), (-2.80, .37, 1.33), (-2.00, .37, 1.33), (-3.72, .44, 1.10)):
-        hh = .34 if y < 1.2 else .13
-        b.box((s * 1.235, y, z), (.008, hh, h), GREY); b.box((s * 1.248, y, z + h * .6), (.010, .03, .06), BLACK)
-    b.box((s * 1.236, .73, -.95), (.006, .025, .60), ORANGE); b.box((s * 1.236, .73, -3.72), (.006, .025, .48), ORANGE)
-    b.box((s * .92, .80, -2.45), (.31, .03, .02), BLACK)
-    for z in (LEG['fl'][1], LEG['rl'][1]): b.box((s * .80, .80, z), (.13, .32, .11), DARK)   # leg sleeves
-b.tube((-.9, HUB, AX_F), (.9, HUB, AX_F), .07, BLACK); b.tube((-.8, HUB, AX_R), (.8, HUB, AX_R), .10, BLACK)
-b.tube((0, .62, 1.8), (0, .52, AX_R), .05, DARK)
-b.box((0, 1.18, -2.10), (.83, .04, 2.12), DARK)                                 # deck
-b.box((0, 1.00, -4.27), (1.23, .16, .05), WHITE); b.box((0, .72, -4.32), (1.20, .07, .10), YELLOW)
-for i in range(-5, 6, 2): b.box((i * .2, .72, -4.424), (.08, .068, .005), BLACK)
-b.box((0, 1.30, -.65), (.42, .12, .42), DARK); b.tube((0, 1.36, -.65), (0, 1.45, -.65), .40, STEEL, 28)
-b.box((0, 1.72, -4.12), (.05, .52, .05), DARK); b.box((0, 2.26, -4.12), (.24, .03, .10), DARK)   # boom rest
-for s in (1, -1): b.box((s * .22, 2.33, -4.12), (.02, .06, .10), DARK)
-b.tube((-.55, 1.42, -2.0), (-.55, 1.42, -3.0), .20, ORANGE, 20)                 # wire reel, cones
-for z in (-3.35, -3.70):
-    b.box((.55, 1.235, z), (.15, .015, .15), ORANGE); b.tube((.55, 1.25, z), (.55, 1.72, z), .11, ORANGE, 14, .03)
-    b.tube((.55, 1.44, z), (.55, 1.54, z), .082, LAMP, 14, .066)
-# cab: open windows, so nothing blocks the driver's view
+    b.box((s * .45, 1.02, -.35), (.06, .15, 5.15), BLACK)                       # frame rails
+    b.tube((s * 1.12, .82, .95), (s * 1.12, .82, 1.75), .27, STEEL, 24)         # fuel tanks
+    b.box((s * 1.12, .82, 1.15), (.275, .275, .02), DARK); b.box((s * 1.12, .82, 1.55), (.275, .275, .02), DARK)
+    b.cbox((s * 1.22, .62, 2.25), (.22, .03, .32), DARK, .02, 2); b.cbox((s * 1.27, 1.02, 2.25), (.17, .03, .32), DARK, .02, 2)   # steps
+    # side lockers, split round the rear wheels
+    for z, h, y, hh in ((-1.05, 1.02, 1.42, .53), (-4.83, .72, 1.42, .53), (-3.09, 1.02, 1.72, .23)):
+        b.cbox((s * 1.36, y, z), (.24, hh, h), WHITE, .035, 2)
+    for z, h, y, hh in ((-1.55, .47, 1.42, .47), (-.55, .47, 1.42, .47), (-3.59, .47, 1.72, .17), (-2.59, .47, 1.72, .17), (-4.83, .66, 1.42, .47)):
+        b.box((s * 1.602, y, z), (.008, hh, h), OFFWHITE); b.box((s * 1.612, y + hh * .55, z), (.012, .035, .09), BLACK)
+    for z, h in ((-1.05, 1.0), (-4.83, .70)): b.box((s * 1.605, .96, z), (.008, .035, h), ORANGE)
+    b.box((s * 1.18, 1.05, AX_R - .80), (.38, .32, .015), BLACK)                # mud flaps
+    for z in (LEG['fl'][1], LEG['rl'][1]): b.cbox((s * 1.10, 1.05, z), (.15, .42, .13), DARK, .03, 1)       # leg sleeves
+    b.cbox((s * .82, 1.02, LEG['fl'][1]), (.36, .10, .11), DARK, .02, 0); b.cbox((s * .82, 1.02, LEG['rl'][1]), (.36, .10, .11), DARK, .02, 0)
+    b.box((s * 1.36, 1.12, -5.565), (.09, .13, .02), RED); b.box((s * 1.16, 1.12, -5.565), (.07, .13, .02), LAMP)
+b.tube((-1.1, HUB, AX_F), (1.1, HUB, AX_F), .09, BLACK, 14); b.tube((-1.0, HUB, AX_R), (1.0, HUB, AX_R), .12, BLACK, 14); b.tube((0, HUB, AX_R - .24), (0, HUB, AX_R + .24), .24, BLACK, 18)
+b.tube((0, .85, 2.4), (0, .66, AX_R), .055, DARK, 12)
+b.box((0, 1.40, -2.70), (1.12, .04, 2.83), DARK)                                 # deck
+for i in range(12): b.box((0, 1.445, -5.2 + i * .33), (1.10, .006, .02), BLACK)
+b.cbox((0, 1.22, -5.50), (1.60, .24, .06), WHITE, .02, 0); b.cbox((0, .80, -5.62), (1.50, .10, .12), YELLOW, .02, 0)
+for i in range(-6, 7, 2): b.box((i * .22, .80, -5.744), (.11, .095, .005), BLACK)
+b.cbox((0, 1.58, -.70), (.58, .15, .58), DARK, .06, 1); b.tube((0, 1.70, -.70), (0, 1.80, -.70), .54, STEEL, 32)
+b.cbox((0, 2.10, -4.95), (.08, .68, .08), DARK, .02, 1); b.box((0, 2.80, -4.95), (.32, .04, .13), DARK)       # boom rest
+for s in (1, -1): b.box((s * .29, 2.90, -4.95), (.025, .08, .13), DARK)
+b.tube((-.62, 1.90, -2.35), (-.62, 1.90, -3.45), .30, ORANGE, 24)               # wire reel, cones
+for z in (-2.33, -3.47): b.tube((-.62, 1.90, z - .03), (-.62, 1.90, z + .03), .45, WOOD, 28)
+for z in (-4.20, -4.62):
+    b.box((.70, 1.46, z), (.18, .018, .18), ORANGE); b.tube((.70, 1.48, z), (.70, 2.12, z), .14, ORANGE, 16, .035)
+    b.tube((.70, 1.72, z), (.70, 1.86, z), .106, LAMP, 16, .083)
+# ---- cab: a floor, doors, pillars and a roof, the windows open so nothing blocks the view
 for s in (1, -1):
-    b.box((s * 1.08, 1.33, 1.68), (.04, .43, .70), WHITE); b.box((s * 1.122, 1.50, 1.42), (.006, .02, .08), BLACK)
-    b.box((s * 1.08, 2.18, 1.03), (.04, .42, .06), WHITE)
-    b.prism([(2.30, 1.76), (2.38, 1.76), (2.12, 2.60), (2.04, 2.60)], s * 1.08 - .04, s * 1.08 + .04, WHITE)
-    b.prism([(1.98, 1.02), (3.05, 1.02), (3.05, 1.60), (1.98, 1.72)], s * 1.08 - .04, s * 1.08 + .04, WHITE)
-    b.box((s * 1.10, 1.12, AX_F), (.12, .05, .62), DARK)                        # wing
-    b.box((s * 1.26, 2.05, 2.36), (.09, .20, .04), BLACK); b.box((s * 1.16, 2.05, 2.36), (.05, .02, .02), BLACK)
-    b.box((s * .55, 1.42, 1.38), (.26, .07, .26), SEAT); b.box((s * .55, 1.82, 1.14), (.26, .36, .06), SEAT)
-b.box((0, 2.63, 1.55), (1.12, .04, .60), WHITE); b.box((0, 1.33, 1.03), (1.06, .43, .05), WHITE)
-b.box((0, 2.55, 1.02), (1.06, .06, .05), WHITE); b.box((0, .93, 1.70), (1.06, .03, .68), DARK)
-b.prism([(2.30, 1.10), (3.98, 1.10), (3.98, 1.46), (3.80, 1.56), (2.36, 1.76), (2.30, 1.76)], -.98, .98, WHITE)   # bonnet
-b.box((0, 1.27, 3.99), (.62, .15, .02), BLACK)
-for i in range(4): b.box((0, 1.16 + i * .07, 4.012), (.60, .010, .006), STEEL)
-b.box((0, .80, 4.02), (1.14, .13, .09), DARK)
-b.prism([(2.06, 1.40), (2.30, 1.40), (2.30, 1.74), (2.14, 1.74)], -1.03, 1.03, BLACK)                              # dash
-b.tube((.55, 1.70, 1.96), (.55, 1.72, 1.985), .20, DARK, 20)
-b.box((0, 2.71, 1.75), (.62, .035, .12), DARK)
-for x in (-.48, .48): b.tube((x, 2.74, 1.75), (x, 2.86, 1.75), .09, YELLOW, 16)
-for s in (1, -1):                                                              # hazard stripe down the bonnet's side
-    b.box((s * 1.125, 1.30, 1.70), (.004, .035, .68), ORANGE)
+    b.cbox((s * 1.34, 1.92, 2.33), (.06, .60, .78), WHITE, .03, 2)               # door
+    b.box((s * 1.403, 2.22, 1.80), (.012, .025, .10), BLACK); b.box((s * 1.402, 1.92, 1.62), (.004, .56, .006), DARK); b.box((s * 1.402, 1.92, 2.98), (.004, .56, .006), DARK)
+    b.box((s * 1.404, 1.62, 2.33), (.006, .05, .76), ORANGE)
+    b.cbox((s * 1.33, 2.92, 1.60), (.06, .44, .07), WHITE, .02, 1)               # rear pillar
+    b.prism([(3.02, 2.50), (3.14, 2.50), (2.90, 3.36), (2.78, 3.36)], s * 1.33 - .06, s * 1.33 + .06, WHITE)          # windscreen pillar
+    b.cbox((s * 1.33, 2.51, 2.30), (.055, .03, .76), BLACK, .01, 2)
+    b.cbox((s * 1.66, 2.80, 3.05), (.13, .27, .05), BLACK, .03, 1); b.box((s * 1.66, 2.80, 2.996), (.11, .24, .006), STEEL)                         # mirrors
+    b.tube((s * 1.36, 3.00, 3.0), (s * 1.62, 3.00, 3.05), .02, BLACK, 8); b.tube((s * 1.36, 2.60, 3.0), (s * 1.62, 2.60, 3.05), .02, BLACK, 8)
+    # the seats: the driver's is drawn here and stays when the operator goes aloft
+    b.cbox((s * CAB[0], 2.30, 2.12), (.27, .10, .27), SEAT, .05, 0); b.cbox((s * CAB[0], 2.72, 1.80), (.26, .40, .08), SEAT, .05, 1); b.cbox((s * CAB[0], 3.17, 1.79), (.14, .09, .05), SEAT, .03, 0)
+    b.box((s * CAB[0], 2.14, 2.08), (.20, .07, .20), BLACK)
+b.cbox((0, 3.42, 2.20), (1.36, .08, .72), WHITE, .06, 0); b.cbox((0, 1.92, 1.58), (1.30, .60, .06), WHITE, .03, 0)
+b.box((0, 3.33, 1.60), (1.30, .06, .06), WHITE); b.box((0, 2.05, 2.30), (1.28, .03, .72), BLACK)
+b.prism([(2.72, 3.34), (2.92, 3.34), (3.16, 3.24), (3.14, 3.20)], -1.30, 1.30, BLACK)                               # sun visor
+b.prism([(2.74, 2.30), (3.12, 2.30), (3.12, 2.52), (2.84, 2.52)], -1.28, 1.28, DARK)                                # dash
+b.box((CAB[0], 2.49, 2.765), (.24, .07, .012), BLACK)
+WH = (CAB[0], CAB[1] + .687, CAB[2] + .332); WA = np.array([0, -.39, .92]); WA = WA / np.linalg.norm(WA); WU = np.array([0, .92, .39]) / np.linalg.norm([.92, .39])
+ringp = [np.array(WH) + .19 * (math.cos(t) * np.array([1, 0, 0]) + math.sin(t) * WU) for t in np.linspace(0, 2 * math.pi, 25)]
+for a, c in zip(ringp, ringp[1:]): b.tube(a, c, .016, BLACK, 8)
+for t in (90, 210, 330): b.tube(np.array(WH) + .02 * WA, np.array(WH) + .19 * (math.cos(math.radians(t)) * np.array([1, 0, 0]) + math.sin(math.radians(t)) * WU), .014, DARK, 6)
+b.tube(WH, np.array(WH) + .34 * WA, .035, BLACK, 12)
+# ---- bonnet, grille and wings
+b.convex([[(-1.02, 1.35, 3.12), (1.02, 1.35, 3.12), (1.02, 2.30, 3.12), (.86, 2.50, 3.12), (-.86, 2.50, 3.12), (-1.02, 2.30, 3.12)],
+          [(-.92, 1.35, 4.95), (.92, 1.35, 4.95), (.92, 1.98, 4.95), (.76, 2.16, 4.95), (-.76, 2.16, 4.95), (-.92, 1.98, 4.95)],
+          *[[p, q, r2, t] for p, q, r2, t in [((-1.02, 1.35, 3.12), (1.02, 1.35, 3.12), (.92, 1.35, 4.95), (-.92, 1.35, 4.95)), ((1.02, 1.35, 3.12), (1.02, 2.30, 3.12), (.92, 1.98, 4.95), (.92, 1.35, 4.95)),
+           ((1.02, 2.30, 3.12), (.86, 2.50, 3.12), (.76, 2.16, 4.95), (.92, 1.98, 4.95)), ((.86, 2.50, 3.12), (-.86, 2.50, 3.12), (-.76, 2.16, 4.95), (.76, 2.16, 4.95)),
+           ((-.86, 2.50, 3.12), (-1.02, 2.30, 3.12), (-.92, 1.98, 4.95), (-.76, 2.16, 4.95)), ((-1.02, 2.30, 3.12), (-1.02, 1.35, 3.12), (-.92, 1.35, 4.95), (-.92, 1.98, 4.95))]]], WHITE)
+b.cbox((0, 1.70, 4.97), (.66, .34, .03), BLACK, .05, 2)
+for i in range(6): b.box((0, 1.45 + i * .10, 5.005), (.62, .016, .01), STEEL)
+b.cbox((0, 1.08, 5.10), (1.58, .19, .13), CHROME, .05, 0); b.box((0, 1.08, 5.235), (.34, .08, .006), LAMP)
+for s in (1, -1):
+    for k in range(6):                                                          # the wing, over the wheel
+        t0, t1 = math.radians(10 + k * 27), math.radians(10 + (k + 1) * 27)
+        q = [(AX_F + rr * math.cos(t), HUB + .08 + rr * math.sin(t)) for t, rr in ((t0, .74), (t1, .74), (t1, .82), (t0, .82))]
+        b.prism(q, s * 1.28 - .30, s * 1.28 + .30, WHITE)
+    b.cbox((s * 1.20, 1.50, 4.72), (.32, .20, .22), WHITE, .06, 0); b.cbox((s * 1.22, 1.52, 4.95), (.22, .12, .02), LAMP, .03, 2); b.box((s * 1.47, 1.52, 4.945), (.04, .11, .015), ORANGE)
+b.cbox((0, 3.55, 2.35), (.80, .05, .15), DARK, .03, 0)
+for x in (-.62, .62): b.tube((x, 3.58, 2.35), (x, 3.74, 2.35), .11, YELLOW, 18)
+b.tube((-1.18, 1.0, 1.42), (-1.18, 3.55, 1.42), .07, CHROME, 16)                 # exhaust stack
+b.tube((-1.18, 1.7, 1.42), (-1.18, 2.7, 1.42), .11, DARK, 16)
+
+b.cbox((0, 3.56, 3.02), (.95, .045, .05), BLACK, .015, 0)                    # LED bar and corner lights
+for i in range(12): b.box((-.86 + i * .1564, 3.56, 3.074), (.062, .03, .005), LAMP)
+for s in (1, -1):
+    for x in (.45, .60): b.tube((s * x, 1.08, 5.22), (s * x, 1.08, 5.27), .06, LAMP, 16)
+    b.tube((s * 1.45, 1.96, -5.40), (s * 1.45, 2.32, -5.40), .022, CHROME, 10); b.tube((s * 1.45, 1.96, -3.75), (s * 1.45, 2.32, -3.75), .022, CHROME, 10)     # handrails
+    b.tube((s * 1.45, 2.32, -5.42), (s * 1.45, 2.32, -3.73), .022, CHROME, 10); b.tube((s * 1.42, 2.0, 1.50), (s * 1.42, 3.0, 1.50), .02, CHROME, 10)
+    b.box((s * 1.604, 1.88, -1.05), (.007, .028, 1.0), BLUE); b.box((s * 1.604, 1.88, -4.83), (.007, .028, .70), BLUE); b.box((s * 1.405, 2.40, 2.33), (.006, .04, .76), BLUE)
+    for z in (-1.9, -.2, -5.4): b.tube((s * 1.600, 1.0, z), (s * 1.618, 1.0, z), .035, YELLOW, 12)
+    b.tube((s * .98, 2.0, 4.93), (s * .98, 2.0, 4.99), .03, CHROME, 12)
+for i in range(-7, 8): b.convex([[(i * .2 - .07, 1.0, -5.565), (i * .2 + .01, 1.0, -5.565), (i * .2 + .07, 1.20, -5.565), (i * .2 - .01, 1.20, -5.565)],
+                                 [(i * .2 - .07, 1.0, -5.558), (i * .2 + .01, 1.0, -5.558), (i * .2 + .07, 1.20, -5.558), (i * .2 - .01, 1.20, -5.558)]], ORANGE if i % 2 else YELLOW) if abs(i) < 5 else None
+b.cbox((0, 1.70, 5.012), (.70, .035, .012), CHROME, .01, 0); b.cbox((0, 2.08, 4.985), (.70, .03, .03), CHROME, .01, 0)
 
 def wheel(name, x, z, dual):
     p = part(name, (x, HUB, z)); s = 1 if x > 0 else -1
-    for off in ((-.155, .155) if dual else (0,)):
+    for off in ((-.19, .19) if dual else (0,)):
         c = x + off
-        p.tube((c - .12, HUB, z), (c + .12, HUB, z), .47, BLACK, 32); p.tube((c - .135, HUB, z), (c + .135, HUB, z), .43, BLACK, 32)
-        for k in range(24):
-            t = k * math.pi / 12; p.tube((c - .11, HUB + .475 * math.sin(t), z + .475 * math.cos(t)), (c + .11, HUB + .475 * math.sin(t), z + .475 * math.cos(t)), .024, DARK, 6)
-    f = x + s * ((.155 if dual else 0) + .137)
-    p.tube((f - s * .05, HUB, z), (f, HUB, z), .27, STEEL, 24); p.tube((f, HUB, z), (f + s * .05, HUB, z), .10, DARK, 14)
-    for k in range(8):
-        t = k * math.pi / 4; y, zz = HUB + .18 * math.sin(t), z + .18 * math.cos(t); p.tube((f, y, zz), (f + s * .02, y, zz), .022, DARK, 6)
+        p.tube((c - .13, HUB, z), (c + .13, HUB, z), .60, BLACK, 36)
+        for e in (1, -1): p.tube((c + e * .13, HUB, z), (c + e * .165, HUB, z), .60, BLACK, 36, .53)
+        for k in range(30):
+            t = k * math.pi / 15; y, zz = HUB + .60 * math.sin(t), z + .60 * math.cos(t); p.tube((c - .14, y, zz), (c + .14, y, zz), .026, TREAD, 6)
+    f = x + s * ((.19 if dual else 0) + .166)
+    p.tube((f - s * .03, HUB, z), (f, HUB, z), .35, STEEL, 28); p.tube((f, HUB, z), (f + s * .012, HUB, z), .26, GREY, 24); p.tube((f, HUB, z), (f + s * .10, HUB, z), .12, DARK, 18)
+    for k in range(10):
+        t = k * math.pi / 5; y, zz = HUB + .20 * math.sin(t), z + .20 * math.cos(t); p.tube((f, y, zz), (f + s * .035, y, zz), .022, DARK, 6)
 wheel('wheel_fr', -TRACK_F / 2, AX_F, False); wheel('wheel_fl', TRACK_F / 2, AX_F, False)
 wheel('wheel_rr', -TRACK_R / 2, AX_R, True); wheel('wheel_rl', TRACK_R / 2, AX_R, True)
 
 for k, (s, z) in LEG.items():
     p = part('leg_' + k, (s * LX, LY, z), 'body')
-    up = .80; top = (s * (LX - LDIR[0] * up), LY + .06 - LDIR[1] * up, z)
-    p.tube((s * LX, LY + .06, z), top, .055, STEEL, 14)
-    p.box((s * LX, LY + .025, z), (.20, .025, .18), YELLOW); p.box((s * LX, LY + .07, z), (.07, .03, .07), DARK)
+    up = 1.0; p.tube((s * LX, LY + .08, z), (s * (LX - LDIR[0] * up), LY + .08 - LDIR[1] * up, z), .07, STEEL, 16)
+    p.cbox((s * LX, LY + .03, z), (.27, .03, .24), YELLOW, .02, 0); p.box((s * LX, LY + .09, z), (.09, .04, .09), DARK)
 
-t = part('turret', TUR, 'body')
-t.tube((0, 1.45, -.65), (0, 1.53, -.65), .38, WHITE, 28)
-for s in (1, -1): t.prism([(-.98, 1.53), (-.32, 1.53), (-.50, 2.70), (-.80, 2.70)], s * .20 - .03, s * .20 + .03, WHITE)
-t.box((0, 1.75, -.42), (.17, .20, .06), DARK); t.tube((-.25, 2.55, -.65), (.25, 2.55, -.65), .06, STEEL)
-t.tube((-.22, 1.72, -.86), (.22, 1.72, -.86), .04, STEEL)
+T = part('turret', TUR, 'body')
+T.tube((0, 1.80, -.70), (0, 1.90, -.70), .50, WHITE, 32)
+for s in (1, -1): T.prism([(-1.15, 1.90), (-.24, 1.90), (-.48, 3.36), (-.92, 3.36)], s * .27 - .035, s * .27 + .035, WHITE)
+T.cbox((0, 2.20, -.40), (.23, .28, .09), DARK, .03, 0); T.tube((-.34, 3.15, -.70), (.34, 3.15, -.70), .08, STEEL, 18)
+T.tube((-.30, 2.10, -1.00), (.30, 2.10, -1.00), .05, STEEL, 14)
 
 l = part('lower', PIV, 'turret')
-l.box((0, 2.55, -1.55), (.14, .16, 1.00), WHITE); l.box((0, 2.55, -2.95), (.115, .135, .42), GLASSFIB)   # insulated insert
-l.box((0, 2.55, -3.88), (.14, .16, .52), WHITE); l.box((0, 2.32, -2.35), (.05, .08, .10), DARK)
-l.tube((-.18, 2.55, -4.45), (.22, 2.55, -4.45), .19, DARK, 24); l.tube((-.14, 2.55, -.65), (.14, 2.55, -.65), .15, DARK, 20)
+l.cbox((0, 3.15, -1.80), (.18, .21, 1.22), WHITE, .04, 2); l.cbox((0, 3.15, -3.55), (.15, .18, .55), GLASSFIB, .04, 2)       # insulated insert
+l.cbox((0, 3.15, -4.70), (.18, .21, .62), WHITE, .04, 2); l.box((0, 2.86, -2.80), (.06, .10, .12), DARK); l.box((.183, 3.15, -1.80), (.004, .05, 1.0), ORANGE); l.box((-.183, 3.15, -1.80), (.004, .05, 1.0), ORANGE)
+l.tube((-.24, 3.15, -5.40), (.30, 3.15, -5.40), .25, DARK, 28); l.tube((-.18, 3.15, -.70), (.18, 3.15, -.70), .20, DARK, 24)
 u = part('upper', ELB, 'lower')
-u.tube((.23, 2.55, -4.45), (.48, 2.55, -4.45), .18, DARK, 24); u.box((UX, 2.55, -3.60), (.105, .125, .75), WHITE)
-u.box((UX, 2.55, -1.75), (.095, .115, 1.12), GLASSFIB)
-u.box((UX, 2.55, -.70), (.115, .135, .10), ORANGE)
-e = part('tip', (UX, 2.55, TIP_Z), 'upper')
-e.box((UX, 2.55, -1.85), (.072, .092, 1.42), GLASSFIB); e.box((UX, 2.55, -.36), (.10, .12, .10), DARK)
-e.tube((UX, 2.55, TIP_Z), (.63, 2.55, TIP_Z), .055, STEEL); e.box((UX, 2.37, -.36), (.03, .08, .05), YELLOW)
+u.tube((.32, 3.15, -5.40), (.66, 3.15, -5.40), .24, DARK, 28); u.cbox((UX, 3.15, -4.35), (.14, .165, .95), WHITE, .035, 2)
+u.cbox((UX, 3.15, -2.25), (.125, .15, 1.18), GLASSFIB, .035, 2); u.cbox((UX, 3.15, -1.03), (.15, .175, .07), ORANGE, .03, 2)
+e = part('tip', (UX, 3.15, TIP_Z), 'upper')
+e.cbox((UX, 3.15, -2.40), (.095, .12, 1.75), GLASSFIB, .025, 2); e.cbox((UX, 3.15, -.70), (.13, .155, .13), DARK, .03, 2)
+e.tube((UX, 3.15, TIP_Z), (.86, 3.15, TIP_Z), .07, STEEL, 16); e.box((UX, 2.93, -.70), (.035, .09, .06), YELLOW)
 
-k = part('basket', LEV, 'tip'); z0 = -.30; W, D = .30, .30
-k.box((.635, 2.45, z0), (.02, .22, .14), DARK); k.box((BX, BFLOOR - .02, z0), (W, .02, D), GLASSFIB)
+k = part('basket', LEV, 'tip'); z0 = LEV[2]; BM, BH = (BTOP + BFLOOR) / 2, (BTOP - BFLOOR) / 2
+k.cbox((.855, 3.0, z0), (.02, .26, .17), DARK, .01, 0); k.box((BX, BFLOOR - .02, z0), (BW, .02, BD), GLASSFIB)
 for s in (1, -1):
-    k.box((BX + s * (W - .015), (BFLOOR + BTOP) / 2, z0), (.015, (BTOP - BFLOOR) / 2, D), WHITE)
-    k.box((BX, (BFLOOR + BTOP) / 2, z0 + s * (D - .015)), (W, (BTOP - BFLOOR) / 2, .015), WHITE)
-    k.box((BX + s * W, BTOP, z0), (.022, .025, D + .02), ORANGE); k.box((BX, BTOP, z0 + s * D), (W + .02, .025, .022), ORANGE)
-    k.box((BX, 2.42, z0 + s * (D + .003)), (W, .035, .003), ORANGE)
-k.box((.72, 3.02, z0 + .16), (.07, .07, .09), DARK)
-for i in range(3): k.tube((.70 + i * .03, 3.08, z0 + .16), (.70 + i * .03, 3.17, z0 + .17), .009, RED, 8)
+    k.box((BX + s * (BW - .015), BM, z0), (.015, BH, BD), WHITE); k.box((BX, BM, z0 + s * (BD - .015)), (BW, BH, .015), WHITE)
+    k.cbox((BX + s * BW, BTOP, z0), (.03, .03, BD + .03), ORANGE, .012, 2); k.cbox((BX, BTOP, z0 + s * BD), (BW + .03, .03, .03), ORANGE, .012, 0)
+    k.box((BX, 2.70, z0 + s * (BD + .003)), (BW, .05, .003), ORANGE); k.box((BX + s * (BW + .003), 2.70, z0), (.003, .05, BD), ORANGE)
+# a control stand where the operator's hands come to
+HL, HR = [np.array(ALOFT) + (x, .784, .373) for x in (.177, -.177)]
+k.cbox((BX, 3.32, z0 + .20), (.26, .06, .09), DARK, .02, 0); k.cbox((BX, 2.75, z0 + .24), (.05, .56, .03), DARK, .01, 1)
+for q in (HL, HR): k.tube((q[0], 3.38, q[2]), (q[0], q[1] + .05, q[2]), .018, RED, 10)
 
-RB, RR = (0, 1.72, -.86), (0, 2.27, -2.35)
-p = part('lift_barrel', RB, 'turret'); p.tube(RB, (0, 1.72, -.86 + 1.30), .075, DARK, 18)
-p = part('lift_rod', RR, 'lower'); p.tube(RR, (0, 2.27, -2.35 + 1.30), .042, STEEL, 14)
+# The operator rides a pod: the seat, wheel and pedals below are marks for the figure's feet and hands, too small to see.
+def speck(name, at, parent): p = part(name, at, parent); p.box(at, (.001, .001, .001), BLACK); return p
+O = np.array(CAB)
+speck('operator', O, None); speck('cab_seat', O - (0, STAND, 0), 'operator'); speck('cab_wheel', O + (0, .687, .332), 'operator')
+for n, d in (('axis', (0, -.045, .107)), ('grip_l', (.177, .097, .041)), ('grip_r', (-.177, .097, .041))): speck('cab_wheel_' + n, O + (0, .687, .332) + np.array(d), 'cab_wheel')
+
+RB, RR = (0, 2.10, -1.00), (0, 2.78, -2.80)
+p = part('lift_barrel', RB, 'turret'); p.tube(RB, (0, 2.10, 0.62), .10, DARK, 20)
+p = part('lift_rod', RR, 'lower'); p.tube(RR, (0, 2.78, -1.16), .055, STEEL, 16)
 
 tris = write_mesh(os.path.join(OUT, 'bucket_truck.mesh'), parts)
 
@@ -146,38 +196,47 @@ def control(name, label, kind, key, ends=None, extra=''):
     return '[[control]]\nname = "%s"\nlabel = "%s"\nkind = "%s"\n%skey = "%s"\n%s\n' % (name, label, kind, 'ends = ["%s", "%s"]\n' % ends if ends else '', key, extra)
 
 M = ''
-M += body('chassis', 8200, [
-    box((.48, .17, 3.95), (0, .82, -.35)), box((1.12, .84, .68), (0, 1.80, 1.66)), box((.98, .32, .85), (0, 1.42, 3.15)), box((1.14, .13, .09), (0, .80, 4.02)),
-    box((.20, .40, .62), (1.03, 1.10, -.95)), box((.20, .40, .62), (-1.03, 1.10, -.95)), box((.20, .40, .50), (1.03, 1.10, -3.72)), box((.20, .40, .50), (-1.03, 1.10, -3.72)),
-    box((.20, .18, .82), (1.03, 1.32, -2.40)), box((.20, .18, .82), (-1.03, 1.32, -2.40)), box((.83, .05, 2.12), (0, 1.17, -2.10)), box((1.20, .20, .10), (0, .90, -4.30))],
-    extra='center_of_mass = [0.0, 0.92, -0.20]\ninertia_box = [1.15, 0.80, 3.60]\ndamping = { linear = 0.0, angular = 0.2 }\nhull = true\ngrains = true\nsolver = { velocity_steps = 40, position_steps = 8 }\n')
+FIRM = 'solver = { velocity_steps = 40, position_steps = 8 }\n'
+M += body('chassis', 12500, [
+    box((.52, .20, 5.15), (0, 1.02, -.35)), box((1.36, 1.05, .80), (0, 2.42, 2.36)), box((1.00, .55, .92), (0, 1.85, 4.05)), box((1.58, .19, .13), (0, 1.08, 5.10)),
+    *[box((.24, .53, h), (s * 1.36, 1.42, z)) for s in (1, -1) for z, h in ((-1.05, 1.02), (-4.83, .72))], *[box((.24, .23, 1.02), (s * 1.36, 1.72, -3.09)) for s in (1, -1)],
+    box((1.12, .05, 2.83), (0, 1.39, -2.70)), box((1.58, .26, .12), (0, 1.12, -5.54))],
+    extra='center_of_mass = [0.0, 1.10, -0.10]\ninertia_box = [1.45, 0.95, 4.70]\ndamping = { linear = 0.0, angular = 0.2 }\nhull = true\ngrains = true\n' + FIRM)
 for n, (s, z) in LEG.items():
-    M += body('leg_' + n, 90, [box((.20, .025, .18), (s * LX, LY + .025, z)), box((.055, .30, .055), (s * (LX - .12), LY + .42, z))], (s * LX, LY, z), 'bears = true\n')
-M += body('turret', 650, [box((.36, .05, .36), (0, 1.50, -.65)), box((.23, .55, .22), (0, 2.08, -.62))], TUR)
-M += body('lower', 420, [box((.14, .16, 1.90), (0, 2.55, -2.55))], PIV)
-M += body('upper', 210, [box((.105, .125, 1.92), (UX, 2.55, -2.53))], ELB)
-M += body('tip', 90, [box((.072, .092, 1.42), (UX, 2.55, -1.85)), box((.10, .12, .10), (UX, 2.55, -.36))], (UX, 2.55, TIP_Z))
-h, m = (BTOP - BFLOOR) / 2, (BTOP + BFLOOR) / 2
-M += body('basket', 180, [box((W, .025, D), (BX, BFLOOR - .025, z0))] + [box((.02, h, D), (BX + s * (W - .02), m, z0)) for s in (1, -1)] + [box((W, h, .02), (BX, m, z0 + s * (D - .02))) for s in (1, -1)], LEV)
-for n, (s, z) in LEG.items(): M += joint('leg_' + n, 'slider', 'chassis', 'leg_' + n, (s * LX, LY, z), (s * LDIR[0], LDIR[1], 0), 0, .75)
+    M += body('leg_' + n, 140, [box((.27, .03, .24), (s * LX, LY + .03, z)), box((.07, .38, .07), (s * (LX - .15), LY + .52, z))], (s * LX, LY, z), 'bears = true\n')
+M += body('turret', 1100, [box((.48, .05, .48), (0, 1.86, -.70)), box((.30, .70, .30), (0, 2.62, -.70))], TUR)
+M += body('lower', 650, [box((.18, .21, 2.35), (0, 3.15, -3.05))], PIV)
+M += body('upper', 320, [box((.14, .165, 2.35), (UX, 3.15, -3.10))], ELB)
+M += body('tip', 130, [box((.095, .12, 1.75), (UX, 3.15, -2.40)), box((.13, .155, .13), (UX, 3.15, -.70))], (UX, 3.15, TIP_Z))
+M += body('basket', 260, [box((BW, .025, BD), (BX, BFLOOR - .025, z0))] + [box((.02, BH, BD), (BX + s * (BW - .02), BM, z0)) for s in (1, -1)] + [box((BW, BH, .02), (BX, BM, z0 + s * (BD - .02))) for s in (1, -1)], LEV)
+# The operator's pod: three sliders and a turn that carry the seat between the cab and the bucket. A machine's own bodies pass
+# through one another, and it meets no ground.
+for n in ('pod_x', 'pod_y', 'pod_z', 'pod_w', 'operator'):
+    M += '[[body]]\nname = "%s"\n%sorigin = %s\nmass = 5\ninertia = [0.6, 0.6, 0.6]\nsleeps = false\n%sshape = [{ box = [0.04, 0.04, 0.04], at = %s, ground = false }]\n\n' % (n, 'part = "operator"\n' if n == 'operator' else '', vec(CAB), FIRM, vec(CAB))
+for n, (s, z) in LEG.items(): M += joint('leg_' + n, 'slider', 'chassis', 'leg_' + n, (s * LX, LY, z), (s * LDIR[0], LDIR[1], 0), 0, .90)
 M += joint('slew', 'hinge', 'chassis', 'turret', TUR, (0, 1, 0), -175, 175) + joint('lower', 'hinge', 'turret', 'lower', PIV, (1, 0, 0), 0, 85)
-M += joint('upper', 'hinge', 'lower', 'upper', ELB, (-1, 0, 0), 0, 170) + joint('reach', 'slider', 'upper', 'tip', (UX, 2.55, TIP_Z), (0, 0, 1), 0, 2.4)
-M += joint('level', 'hinge', 'tip', 'basket', LEV, (1, 0, 0), -110, 178)
+M += joint('upper', 'hinge', 'lower', 'upper', ELB, (-1, 0, 0), 0, 170) + joint('reach', 'slider', 'upper', 'tip', (UX, 3.15, TIP_Z), (0, 0, 1), 0, 3.0)
+M += joint('level', 'hinge', 'tip', 'basket', LEV, (1, 0, 0), -110, 175)
+M += joint('pod_x', 'slider', 'chassis', 'pod_x', CAB, (1, 0, 0), -15, 15) + joint('pod_y', 'slider', 'pod_x', 'pod_y', CAB, (0, 1, 0), -3, 16)
+M += joint('pod_z', 'slider', 'pod_y', 'pod_z', CAB, (0, 0, 1), -18, 14) + joint('pod_w', 'slider', 'pod_z', 'pod_w', CAB, (0, 0, 1), -18, 14) + joint('pod_turn', 'hinge', 'pod_w', 'operator', CAB, (0, 1, 0), -175, 175)
 M += '[[pump]]\nname = "pump"\nengine = "engine"\n\n'
-for n in LEG: M += ram('leg_' + n, .14, 220000, deg=False)
-M += ram('slew', 14, 70000, 30000) + ram('lower', 10, 190000, 40000) + ram('upper', 14, 100000, 15000) + ram('reach', .35, 25000, deg=False) + ram('level', 45, 9000, 80)
+R = dict(leg=.26, slew=22, lower=15, upper=22, reach=.65, level=70, pod=10, pod_turn=120)      # the game takes no slider faster than 10 m/s, so fore and aft has two, one on the other
+for n in LEG: M += ram('leg_' + n, R['leg'], 320000, deg=False)
+M += ram('slew', R['slew'], 180000, 70000) + ram('lower', R['lower'], 340000, 80000) + ram('upper', R['upper'], 180000, 28000) + ram('reach', R['reach'], 42000, deg=False) + ram('level', R['level'], 22000, 220)
+for n in 'xyzw': M += ram('pod_' + n, R['pod'], 15000, deg=False)
+M += ram('pod_turn', R['pod_turn'], 1500, 10)
 
 M += '''[wheels]
-radius = 0.5
-width = 0.34
-mass = 95
+radius = 0.62
+width = 0.40
+mass = 170
 suspension_min = 0.0
 suspension_max = 0.18
 suspension_freq = 1.9
 suspension_damping = 0.7
 tyre_freq = 3.0
 tyre_damping = 0.6
-rim_radius = 0.27
+rim_radius = 0.35
 friction = 1.0
 wear = 4
 tyre_pressure = 450
@@ -190,14 +249,14 @@ compact_depth = 0.3
 name = "front"
 body = "chassis"
 z = %g
-y = 0.60
+y = 0.73
 track = %g
 
 [[axle]]
 name = "rear"
 body = "chassis"
 z = %g
-y = 0.60
+y = 0.73
 track = %g
 
 [[engine]]
@@ -214,16 +273,16 @@ axles = ["front", "rear"]
 throttle = "throttle.value"
 park = "handbrake.value"
 steer = "steer.value"
-engine_torque = 1100
-gear_ratios = [6.5, 4.2, 2.8, 1.9, 1.35, 1.0]
-reverse_ratios = [-6.0]
+engine_torque = 2600
+gear_ratios = [7.5, 5.0, 3.4, 2.4, 1.7, 1.25, 0.95]
+reverse_ratios = [-7.0]
 differential_ratio = 4.6
 four_wheel_drive = true
 limited_slip = 1.3
 steer_max_deg = 40
 steer_rate = 1.2
-brake_torque = 14000
-max_speed = 26
+brake_torque = 24000
+max_speed = 32
 torque_curve = [0.85, 1.0, 0.8]
 torque_peak_at = 0.5
 shift_up_frac = 0.9
@@ -240,54 +299,71 @@ M += control('slew', 'Turn boom', 'axis', 'J / L', ('right', 'left'), 'pad = "LB
 M += control('lower', 'Lower boom', 'axis', 'I / K', ('down', 'up'), 'pad = "LB + RS y"\n')
 M += control('upper', 'Upper boom', 'axis', 'Up / Down', ('fold', 'raise'), 'pad = "RB + RS y"\n')
 M += control('reach', 'Boom length', 'axis', 'Right / Left', ('in', 'out'), 'pad = "d-pad up / d-pad down"\n')
-M += control('fine', 'Fine movements', 'press', 'M') + control('stow', 'Stow booms', 'press', 'P')
+M += control('fine', 'Fine movements', 'press', 'M') + control('stow', 'Stow booms', 'press', 'P') + control('aloft', 'Go to bucket / cab', 'press', 'U')
 
 M += ''.join('[[recovery]]\nbody = "%s"\nside = "%s"\nat = %s\nthrough = [1.0, 0.0, 0.0]\n%s\n' % r for r in [
-    ('chassis', 'front', '[0.55, 0.72, 4.11]', ''), ('chassis', 'front', '[-0.55, 0.72, 4.11]', ''),
-    ('chassis', 'rear', '[0.55, 0.72, -4.42]', ''), ('chassis', 'rear', '[-0.55, 0.72, -4.42]', ''),
-    ('tip', 'front', '[0.36, 2.30, -0.36]', 'drawn = false\nname = "material hook"\n')])
-for kind, x, y, z, aim in [('', .9, 1.08, 4.04, '[0.0, -0.12, 1.0]'), ('tail', 1.02, .98, -4.37, '[0.0, -0.15, -1.0]'), ('backup', .8, .98, -4.37, '[0.0, -0.3, -1.0]')]:
+    ('chassis', 'front', '[0.55, 1.0, 5.24]', ''), ('chassis', 'front', '[-0.55, 1.0, 5.24]', ''),
+    ('chassis', 'rear', '[0.55, 0.80, -5.75]', ''), ('chassis', 'rear', '[-0.55, 0.80, -5.75]', ''),
+    ('tip', 'front', '[0.50, 2.84, -0.70]', 'drawn = false\nname = "material hook"\n')])
+for kind, x, y, z, aim in [('', 1.22, 1.52, 4.98, '[0.0, -0.12, 1.0]'), ('tail', 1.36, 1.12, -5.60, '[0.0, -0.15, -1.0]'), ('backup', 1.16, 1.12, -5.60, '[0.0, -0.3, -1.0]')]:
     for s in (1, -1): M += '[[lamp]]\n%spart = "body"\nat = %s\naim = %s\n\n' % ('kind = "%s"\n' % kind if kind else '', vec((s * x, y, z)), aim)
+REVS = (700, 1200, 1800, 2500)
 M += '''[warning_light]
 part = "body"
-at = [0.48, 2.87, 1.75]
+at = [0.62, 3.76, 2.35]
 
 [[engine_voice]]
 engine = "engine"
 name = "diesel"
-gain = 0.2
-load_lift = 0.5
+gain = 0.014
+load_lift = 0.2
 cylinders = 6
 strokes = 4
 ignition = "compression"
 firing_order = [1, 5, 3, 6, 2, 4]
-runners_m = [0.7, 0.52, 0.34, 0.32, 0.5, 0.68]
-pipe_m = 1.4
-muffler_m = 0.7
-muffler_area = 6.0
-stack_m = 1.0
-packing_hz = 1200
-outlet_hz = 1200
-knock = 0.9
-block_modes_hz = [600, 1050, 1700, 2600, 3900]
-valves = 1.0
-turbo = 1.0
+runners_m = [0.7, 0.6, 0.5, 0.5, 0.6, 0.7]
+pipe_m = 1.9
+muffler_m = 0.95
+muffler_area = 7.0
+stack_m = 1.6
+packing_hz = 720
+outlet_hz = 1000
+knock = 0.2
+block_modes_hz = [300, 520, 860, 1300, 1900]
+valves = 0.2
+turbo = 0.065
 spool_s = 0.8
-fan = 1.0
-wander = 0.012
+fan = 0.2
+wander = 0.010
+samples = [%s]
+sample_gain = 0.55
+sample_load_db = 3.0
+start = { file = "lw_start.wav", gain = 0.5, fade_s = 0.4 }
+
+[[jolt_voice]]
+bodies = ["chassis"]
+jolt_klonks = ["lw_thud_1.wav", "lw_thud_2.wav"]
+jolt_gain = 0.35
+jolt_from = 0.4
+jolt_hard = 1.2
+crash_from = 1.6
+crash_hard = 3.5
+crash_gain = 0.25
+land_from = 0.6
+land_hard = 2.0
+land_rattle_s = 0.05
 
 [[drive_voice]]
-rolling_gain = 0.9
-driveline_whine = 0.02
-driveline_hiss = 0.04
-driveline_hz = 800
-driveline_speed = 7.0
+driveline_whine = 0.006
+driveline_hiss = 0.038
+driveline_hz = 725
+driveline_speed = 8.0
 
 [[pump_voice]]
 pump = "pump"
-whine = true
+whine = false
 
-'''
+''' % ', '.join('{ file = "lw_diesel_%d.wav", rpm = %d }' % (r, r) for r in REVS)
 HEAD = '''# Lineworks bucket truck. Written by src/build.py: change it there. +x left, +y up, +z forward, ground at y = 0.
 name = "%s"
 
@@ -305,20 +381,66 @@ trim = [0.2, 0.22, 0.24]
 SEAT_ROW = '''[[seat]]
 name = "operator"
 body = "%s"
+part = "cab_seat"
 eye = %s
 spring = { hz = 1.6, damping = 0.45, travel = 0.02 }
 fov_deg = 82
-chase_focus = { body = "chassis", at = [0.0, 2.6, -0.6] }
+chase_focus = { body = "chassis", at = [0.0, 3.0, -0.6] }
 chase_set = "drive"
 chase_speed_full = 20
-chase_distance_scale = 1.7
+chase_distance_scale = 2.0
 
 '''
-for f, name, seat, eye in [('bucket_truck', 'Bucket Truck', 'chassis', (.55, 2.26, 1.42)), ('bucket_truck_aloft', 'Bucket Truck (ride in the bucket)', 'basket', (BX, 3.42, z0))]:
-    rider = '[[passenger_seat]]\nbody = "chassis"\nat = [-0.55, 1.66, 1.45]\n\n'
-    open(os.path.join(OUT, f + '.toml'), 'w').write(HEAD % name + M + SEAT_ROW % (seat, vec(eye)) + rider)
+DRIVER = '''[[driver]]
+seat = "operator"
+clip = "Idle_11"
+on = "cab_seat"
+hands = [{ part = "cab_wheel", mark = "grip_l" }, { part = "cab_wheel", mark = "grip_r" }]
+feet = [{}, {}]
+[driver.rim]
+wheel_ratio = 7.8
+wheel_rate_deg = 430
+
+'''
+eye = (CAB[0], CAB[1] + EYE, CAB[2])
+rider = '[[passenger_seat]]\nbody = "chassis"\nat = %s\n\n' % vec((-CAB[0], eye[1] - .72, CAB[2]))
+open(os.path.join(OUT, 'bucket_truck.toml'), 'w').write(HEAD % 'Bucket Truck' + M + SEAT_ROW % ('operator', vec(eye)) + DRIVER + rider)
 rig = ''.join('[[road_wheel]]\npart = "%s"\nwheel = %d\n\n' % (n, i) for i, n in enumerate(['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl']))
 open(os.path.join(OUT, 'bucket_truck_rig.toml'), 'w').write(rig + '[[pinned_ram]]\nbarrel = "lift_barrel"\nrod = "lift_rod"\nframe = 1\nup = "x"\n')
-open(os.path.join(OUT, 'mod.toml'), 'w').write('format = 2\nid = "lineworks"\nname = "Lineworks - High Voltage"\nversion = 1\n\n[[item]]\nid = "lw_bucket_truck"\nfile = "bucket_truck.toml"\n\n[[item]]\nid = "lw_bucket_truck_aloft"\nfile = "bucket_truck_aloft.toml"\n')
-shutil.copy(os.path.join(HERE, 'bucket_truck.luau'), OUT)
+open(os.path.join(OUT, 'mod.toml'), 'w').write('format = 2\nid = "lineworks"\nname = "Lineworks - High Voltage"\nversion = 4\n\n[[item]]\nid = "lw_bucket_truck"\nfile = "bucket_truck.toml"\n')
+# The script takes its figures from here, so the two cannot drift apart.
+def lua(v): return 'vector.create(%s)' % ', '.join('%.5g' % x for x in v)
+fig = ''.join('local %s = %s\n' % (n, lua(v)) for n, v in dict(TUR=TUR, PIV=PIV, ELB=ELB, LEV=LEV, CAB=CAB, ALOFT=ALOFT).items())
+fig += 'local LOWER_RATE, UPPER_RATE, LEVEL_RATE, SLEW_RATE = %g, %g, %g, %g\nlocal REACH_RATE, POD_RATE, POD_TURN = %g, %g, %g\n' % tuple(R[n] for n in ('lower', 'upper', 'level', 'slew', 'reach', 'pod', 'pod_turn'))
+src = open(os.path.join(HERE, 'bucket_truck.luau')).read(); assert src.count('--@FIGURES\n') == 1
+open(os.path.join(OUT, 'bucket_truck.luau'), 'w').write(src.replace('--@FIGURES\n', fig))
+
+# A soft diesel of our own, looped over whole engine cycles: six firings every two turns, rolled off above a few hundred hertz.
+import wave
+for rpm in REVS:
+    cyc = 120 / rpm; n = round(48000 * cyc * round(2.0 / cyc)); N = round(2.0 / cyc); rng = np.random.default_rng(rpm)
+    spec = np.zeros(n // 2 + 1, complex); f = np.arange(n // 2 + 1) * 48000 / n
+    roll = 1 / (1 + (f / 190) ** 2) * (f / 45) ** 2 / (1 + (f / 45) ** 2)
+    for h in range(1, 120):
+        if h * N < len(spec): spec[h * N] = (1.0 if h % 6 == 0 else .22 if h % 3 == 0 else .10) * np.exp(1j * rng.uniform(0, 6.283))
+    spec += (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * .035 * np.sqrt(N / 30)
+    x = np.fft.irfft(spec * roll, n); x *= .085 / x.std(); x = np.tanh(x * 1.5) / 1.5
+    with wave.open(os.path.join(OUT, 'lw_diesel_%d.wav' % rpm), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes((x * 32767).astype('<i2').tobytes())
+# A soft starter and two dull thuds: without them the game plays its own, far louder.
+def save(name, x):
+    with wave.open(os.path.join(OUT, name), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes((x * 32767).astype('<i2').tobytes())
+def soften(x, hz):
+    f = np.fft.rfftfreq(len(x), 1 / 48000); return np.fft.irfft(np.fft.rfft(x) / (1 + (f / hz) ** 2), len(x))
+rng = np.random.default_rng(1); t = np.arange(int(48000 * 1.3)) / 48000
+turn = .55 + .45 * np.sin(2 * np.pi * 7.5 * t) ** 2                             # the engine's strokes loading the starter
+x = soften((np.sin(2 * np.pi * (150 * t + 12 * t ** 2)) + .4 * np.sin(2 * np.pi * (300 * t + 24 * t ** 2)) + rng.normal(size=len(t)) * .8) * turn, 260)
+x *= np.clip(t / .12, 0, 1) * np.clip((1.3 - t) / .45, 0, 1); save('lw_start.wav', x * .06 / x.std())
+for i, hz in enumerate((62, 74), 1):
+    t = np.arange(int(48000 * .35)) / 48000
+    x = np.sin(2 * np.pi * hz * t) * np.exp(-t * 16) + soften(rng.normal(size=len(t)), 220) * np.exp(-t * 30) * .5
+    save('lw_thud_%d.wav' % i, x * np.clip(t / .006, 0, 1) * np.clip((.35 - t) / .05, 0, 1) * .3 / abs(x).max())
+import tomllib
+T = tomllib.load(open(os.path.join(OUT, 'bucket_truck.toml'), 'rb'))
+for r in T['ram']: assert .001 <= r.get('rate', 1) <= 10, r      # limits the game has refused the truck over
+for q in T['body']: assert 5 <= q.get('mass', 5) <= 100000, q
 print('built', tris, 'triangles,', len(parts), 'parts')

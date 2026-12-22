@@ -23,7 +23,7 @@ def pose(P, S, V, I, a=0, b=0, out=0, slew=0, leg=0):
     for pi, m, f, c, _ in S:
         v = V[I[f:f + c]]; T.append((v['p'] @ W[pi][0].T + W[pi][1]).reshape(-1, 3, 3)); C.append(v['c'][::3, :3])
     return np.concatenate(T), np.concatenate(C), W, names, np.linalg.norm(A - B)
-def draw(T, C, eye, at, w=760, h=560, f=1.5):
+def draw(T, C, eye, at, w=760, h=560, f=2.1):
     eye, at = np.array(eye, float), np.array(at, float); z = at - eye; z /= np.linalg.norm(z); x = np.cross(z, (0, 1, 0)); x /= np.linalg.norm(x); y = np.cross(x, z)
     N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; keep = np.einsum('ij,ij->i', N, T[:, 0] - eye) < 0
     T, C, N = T[keep], C[keep], N[keep]; L = np.array([.45, .8, .4]); L /= np.linalg.norm(L); col = C * (.45 + .55 * np.clip(N @ L, 0, 1))[:, None]
@@ -40,6 +40,6 @@ def png(p, a):
     h, w, _ = a.shape; raw = b''.join(b'\0' + a[i].tobytes() for i in range(h)); c = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d)); open(p, 'wb').write(b'\x89PNG\r\n\x1a\n' + c(b'IHDR', struct.pack('>2I5B', w, h, 8, 2, 0, 0, 0)) + c(b'IDAT', zlib.compress(raw)) + c(b'IEND', b''))
 if __name__ == '__main__':
     M = load(sys.argv[1]); out = []
-    for kw, eye, at in (({}, (8, 4.2, 8), (0, 1.5, 0)), ({}, (8.5, 4.5, -8), (0, 1.6, -.6)), (dict(a=70, b=120, out=1.6, slew=0, leg=.45), (17, 6, 11), (0, 5, 0)), (dict(a=45, b=60, out=2.4, slew=80, leg=.45), (12, 7, 15), (2, 3, 0))):
+    for kw, eye, at in (({}, (7.2, 3.8, 9), (0, 1.75, 0.2)), ({}, (7.2, 5, -9.5), (0, 1.75, -.6)), (dict(a=70, b=120, out=2, slew=0, leg=.5), (15, 5, 11), (0, 5.8, 0)), (dict(a=45, b=60, out=3, slew=80, leg=.5), (10, 7, 13), (2.5, 4, 0))):
         T, C, W, n, r = pose(*M, **kw); out.append(draw(T, C, eye, at)); print(kw, 'bucket pin', W[n['basket']][1].round(2), 'lift ram pin to pin %.2f' % r)
     png(sys.argv[2], np.concatenate([np.concatenate(out[:2], 1), np.concatenate(out[2:], 1)]))

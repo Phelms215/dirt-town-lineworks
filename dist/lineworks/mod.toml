@@ -1,12 +1,8 @@
 format = 2
 id = "lineworks"
 name = "Lineworks - High Voltage"
-version = 1
+version = 4
 
 [[item]]
 id = "lw_bucket_truck"
 file = "bucket_truck.toml"
-
-[[item]]
-id = "lw_bucket_truck_aloft"
-file = "bucket_truck_aloft.toml"

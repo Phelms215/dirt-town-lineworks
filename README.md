@@ -9,7 +9,7 @@ A line work mod for [Dirt Town](https://store.steampowered.com/app/5275590/). Ea
 Four outriggers, a slewing two-section boom with an extending tip, and a bucket that keeps itself level. The booms
 stay locked until the truck is stopped and the outriggers are down.
 
-There are two versions: one driven from the cab, and one where you sit in the bucket.
+Drive it from the cab, then press U to step into the bucket and work the booms from there. U works only while the booms are stowed.
 
 | Action | Keys |
 |---|---|
@@ -21,11 +21,15 @@ There are two versions: one driven from the cab, and one where you sit in the bu
 | Extend / retract | Right / Left |
 | Fine movement | M |
 | Stow the booms | P |
+| Go to the bucket / back to the cab | U |
 
 ## Install
 
 Copy the `dist/lineworks` folder to `%APPDATA%\Dirt Town\<your id>\mods\lineworks` and start the game.
 It does not need a mod loader.
+
+For a flat 1 km test map, copy `sites/lineworks_test_yard.toml` to
+`%APPDATA%\Dirt Town\<your id>\sites\lineworks_test_yard\`.
 
 ## Build and test
 
@@ -39,9 +43,7 @@ The tests need the [Luau](https://github.com/luau-lang/luau/releases) runtime.
 
 ## Ideas for later
 
-- Poles, crossarms, insulators and transformers
-- Wire strung between poles
-- Jobs: de-energize, ground, repair and re-energize a line
+See [ROADMAP.md](ROADMAP.md).
 
 ## License
 

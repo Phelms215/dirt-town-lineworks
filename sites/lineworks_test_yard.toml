@@ -1,0 +1,40 @@
+name = "Lineworks Test Yard"
+# One square kilometre of flat, firm ground for trying machines and power lines.
+
+recipe = [
+  { tool = "site_rect", rect = [0, 0, 1024, 1024] },
+  { tool = "site_set", kind = "layers", materials = ["dirt"], thicknesses = [10], densities = [1.0], moistures = [0] },
+  { tool = "site_set", kind = "weather", season = "summer", wetness = 0 },
+  { tool = "road", id = "edit:0", layers = "paved", grade = false, width = 10, margin = 4, smooth = 20, firm = false, points = [[532, 112], [532, 912]], group = "roads" },
+  # A machine is declared first, then placed.
+  { tool = "spawn", machine = "avatar", x = 512, z = 500, yaw_deg = 0, group = "Crew" },
+  { tool = "attachment", name = "forward_station", x = 512, z = 520, yaw_deg = 90, group = "Station" },
+  { tool = "machine", name = "excavator", x = 480, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "excavator", x = 480, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "machine", name = "large_loader", x = 468, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "large_loader", x = 468, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "attachment", name = "large_bucket", x = 468, z = 512, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "large_bucket", x = 468, z = 512, yaw_deg = 0, group = "Equipment" },
+  { tool = "machine", name = "dozer", x = 456, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "dozer", x = 456, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "machine", name = "hauler", x = 444, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "hauler", x = 444, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "machine", name = "truck", x = 432, z = 500, yaw_deg = 0, group = "Equipment" },
+  { tool = "spawn", machine = "truck", x = 432, z = 500, yaw_deg = 0, group = "Equipment" },
+]
+
+[site]
+cells = 512
+cell_size = 0.25
+base = 0.0
+layers = [
+  { material = "dirt", thickness = 10, density = 1 },
+]
+
+[field]
+spacing = 10
+height = 10
+
+[avatar]
+position = [64.0, 70.0]
+yaw = 0
